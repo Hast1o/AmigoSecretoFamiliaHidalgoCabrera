@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amigo Invisible</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <div class="kicker">Amigo Invisible</div>
+      <h1 id="title">Familia Hidalgo Cabrera</h1>
+      <div class="ornament">✦ ✦ ✦</div>
+    </header>
+
+    <!-- Sin enlace de evento -->
+    <section id="no-event" class="card center hidden">
+      <div class="big-emoji">🎄</div>
+      <p>Pide el enlace del evento a quien lo organiza.</p>
+    </section>
+
+    <!-- Paso 1: contraseña -->
+    <form id="step-password" class="card ribbon hidden">
+      <h2>Entrar al sorteo</h2>
+      <p class="muted">Escribe la contraseña que te compartieron.</p>
+      <label for="password">Contraseña del evento</label>
+      <input id="password" type="password" autocomplete="off" required>
+      <button class="block" type="submit">Entrar</button>
+      <div id="password-msg" class="msg error hidden" role="alert"></div>
+    </form>
+
+    <!-- Paso 2: inscripción -->
+    <section id="step-join" class="hidden">
+      <div class="card">
+        <h2 id="event-name"></h2>
+        <div class="facts" id="facts"></div>
+      </div>
+      <form id="join-form" class="card ribbon">
+        <h2>Tus datos</h2>
+        <label for="name">Tu nombre</label>
+        <input id="name" autocomplete="name" maxlength="60" required>
+        <label for="email">Tu correo <span class="hint">— aquí te llegará a quién le regalas</span></label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" required>
+        <label>Tus ideas de regalo <span class="hint" id="ideas-hint"></span></label>
+        <div id="ideas"></div>
+        <p class="muted" style="font-size:14px;margin:6px 0 0">¿Ya te inscribiste? Usa el mismo correo y tus ideas se actualizarán.</p>
+        <button class="block" type="submit" id="join-btn">Unirme al sorteo 🎁</button>
+        <div id="join-msg" class="msg error hidden" role="alert"></div>
+      </form>
+    </section>
+
+    <!-- Paso 3: listo -->
+    <section id="step-done" class="card center hidden">
+      <div class="big-emoji">🎉</div>
+      <h2 id="done-title">¡Listo!</h2>
+      <p>Cuando se haga el sorteo te llegará un correo con tu amigo invisible y sus ideas de regalo.</p>
+      <button class="link" id="edit-again" type="button">Cambiar mis ideas</button>
+    </section>
+
+    <!-- Ya sorteado -->
+    <section id="step-drawn" class="card center hidden">
+      <div class="big-emoji">🎁</div>
+      <h2>El sorteo ya se hizo</h2>
+      <p>Revisa tu correo (y la carpeta de spam) para saber a quién le regalas.</p>
+    </section>
+  </main>
+  <script type="module" src="js/join.js"></script>
+</body>
+</html>

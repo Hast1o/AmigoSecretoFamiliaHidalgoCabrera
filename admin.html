@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administración · Amigo Invisible</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <header class="brand">
+      <div class="kicker">Administración</div>
+      <h1>Amigo Invisible</h1>
+      <div class="ornament">✦ ✦ ✦</div>
+    </header>
+
+    <!-- Login -->
+    <form id="view-login" class="card ribbon hidden" style="max-width:480px;margin:0 auto">
+      <h2>Entrar</h2>
+      <label for="admin-key">Clave de administrador</label>
+      <input id="admin-key" type="password" autocomplete="current-password" required>
+      <button class="block" type="submit">Entrar</button>
+      <div id="login-msg" class="msg error hidden" role="alert"></div>
+    </form>
+
+    <!-- Lista de eventos + crear -->
+    <section id="view-events" class="hidden">
+      <div class="toolbar">
+        <h2 style="margin:0">Eventos</h2>
+        <button class="link" id="logout" type="button">Salir</button>
+      </div>
+      <div class="card">
+        <ul class="list" id="events-list"></ul>
+        <p class="muted hidden" id="events-empty">Todavía no hay eventos. Crea el primero abajo.</p>
+      </div>
+
+      <form id="create-form" class="card ribbon">
+        <h2>Nuevo evento</h2>
+        <label for="ev-name">Nombre</label>
+        <input id="ev-name" placeholder="Navidad 2026 — Familia Hidalgo Cabrera" maxlength="80" required>
+        <div class="row">
+          <div>
+            <label for="ev-price">Precio</label>
+            <input id="ev-price" placeholder="$20.000" maxlength="60" required>
+          </div>
+          <div>
+            <label for="ev-count">Ideas por persona</label>
+            <input id="ev-count" type="number" min="1" max="10" value="3" required>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="ev-date">Fecha del intercambio <span class="hint">(opcional)</span></label>
+            <input id="ev-date" type="date">
+          </div>
+          <div>
+            <label for="ev-pass">Contraseña del evento</label>
+            <input id="ev-pass" minlength="4" autocomplete="off" required>
+          </div>
+        </div>
+        <button class="block" type="submit">Crear evento</button>
+        <div id="create-msg" class="msg error hidden" role="alert"></div>
+      </form>
+    </section>
+
+    <!-- Detalle de evento -->
+    <section id="view-detail" class="hidden">
+      <div class="toolbar">
+        <button class="link" id="back" type="button">← Eventos</button>
+        <span class="badge" id="d-status"></span>
+      </div>
+      <div class="card">
+        <h2 id="d-name"></h2>
+        <div class="facts" id="d-facts"></div>
+        <label for="d-link">Enlace para compartir <span class="hint">(junto con la contraseña)</span></label>
+        <div class="share">
+          <input id="d-link" readonly>
+          <button class="secondary small" id="copy" type="button">Copiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <h3>Participantes</h3>
+          <button class="secondary small" id="refresh" type="button">Actualizar</button>
+        </div>
+        <ul class="list" id="d-participants"></ul>
+        <p class="muted hidden" id="d-empty">Nadie se ha inscrito todavía.</p>
+      </div>
+
+      <div class="card ribbon" id="draw-card">
+        <h3>Sorteo</h3>
+        <p class="muted" id="draw-help">Cuando estén todos inscritos, haz el sorteo. Cada uno recibirá un correo con su amigo invisible y sus ideas. <strong>Nadie, ni siquiera tú, podrá ver las parejas.</strong></p>
+        <button class="block" id="draw-btn" type="button">Hacer sorteo 🎲</button>
+        <div id="draw-msg" class="msg hidden" role="status"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+project_id = "amigo-invisible"
+
+# La página llama a la función con la anon/publishable key; la seguridad la
+# hacen la contraseña del evento y ADMIN_KEY dentro de la función.
+[functions.api]
+verify_jwt = false
