@@ -80,7 +80,7 @@ participante recibe por correo a quién le tocó y las ideas de regalo de esa pe
 
 - Mínimo 3 participantes, todos con N ideas.
 - Barajado aleatorio criptográfico y asignación en un solo ciclo (algoritmo de
-  Sattolo) → nadie se saca a sí mismo.
+  Sattolo, mismo resultado) → nadie se saca a sí mismo.
 - Se guarda en una transacción, el evento pasa a `drawn`, se cierran inscripciones.
 - Luego se envía un correo por participante; se registra `emailed_at`. Si alguno
   falla, el admin ve "N enviados, M fallidos" y puede reintentar con `admin-resend`.
