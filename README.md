@@ -29,7 +29,7 @@ Con tu proyecto creado en <https://supabase.com>:
 ```bash
 npx supabase login
 npx supabase link --project-ref <TU_PROJECT_REF>
-npx supabase db push                                   # crea las tablas
+npx supabase db push --remote                          # crea las tablas (sin --remote apunta a Docker local)
 npx supabase secrets set --env-file supabase/.env      # sube ADMIN_KEY y Gmail
 npx supabase functions deploy api                      # publica la función
 ```
