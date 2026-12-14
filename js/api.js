@@ -8,7 +8,8 @@ export async function callApi(action, payload = {}) {
       headers: {
         "Content-Type": "application/json",
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        // Las claves nuevas (sb_publishable_…) no son JWT: solo van en `apikey`.
+        ...(SUPABASE_ANON_KEY.startsWith("eyJ") ? { Authorization: `Bearer ${SUPABASE_ANON_KEY}` } : {}),
       },
       body: JSON.stringify({ action, ...payload }),
     });
