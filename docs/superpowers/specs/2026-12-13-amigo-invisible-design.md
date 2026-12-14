@@ -110,13 +110,13 @@ guardar el secreto.
 - Acceso del admin por una clave secreta única (`ADMIN_KEY`), no por cuenta.
 - Sin re-sorteo desde la UI.
 
-### A definir por el usuario
+### Decidido por el usuario
 
-- Exclusiones (p. ej. parejas que no deben regalarse entre sí): ver pregunta abierta.
+- Sin exclusiones: a cualquiera le puede tocar cualquiera (excepto a sí mismo).
 
 ### Pruebas
 
-- Pruebas unitarias del algoritmo de sorteo (nadie a sí mismo, permutación válida, exclusiones si aplica).
+- Pruebas unitarias del algoritmo de sorteo (nadie a sí mismo, permutación válida, un solo ciclo).
 - Prueba manual de extremo a extremo con 3–4 correos propios antes de usarlo con la familia.
 
 ### Lo que queda al constructor
