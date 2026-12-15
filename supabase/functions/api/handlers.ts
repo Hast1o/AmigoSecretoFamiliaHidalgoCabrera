@@ -88,37 +88,42 @@ export async function handle(req: Req, deps: Deps): Promise<Res> {
     return ok({ updated });
   }
 
-  // ---- Acciones de administrador ----
-  if (!action.startsWith("admin-")) return fail(400, "Acción desconocida");
-  if (!deps.adminKey || !safeEqual(str(req.adminKey), deps.adminKey)) {
-    return fail(401, "Clave de administrador incorrecta");
-  }
-
-  if (action === "admin-login") return ok();
-
-  if (action === "admin-list-events") {
-    const events = await repo.listEvents();
-    const out = [];
-    for (const e of events) out.push(publicEvent(e, (await repo.listParticipants(e.id)).length));
-    return ok({ events: out });
-  }
-
-  if (action === "admin-create-event") {
+  // ---- Crear evento (requiere la clave general ADMIN_KEY) ----
+  if (action === "create-event") {
+    if (!deps.adminKey || !safeEqual(str(req.adminKey), deps.adminKey)) {
+      return fail(401, "Clave para crear eventos incorrecta");
+    }
     const v = validateEvent(req);
     if (!v.ok) return fail(400, v.error);
-    const { password, ...rest } = v.value;
-    const e = await repo.createEvent({ ...rest, slug: slugify(rest.name), password_hash: await hashPassword(password) });
-    return ok({ event: { id: e.id, slug: e.slug } });
+    const { password, organizer_password, ...rest } = v.value;
+    const e = await repo.createEvent({
+      ...rest,
+      slug: slugify(rest.name),
+      password_hash: await hashPassword(password),
+      admin_password_hash: await hashPassword(organizer_password),
+    });
+    return ok({ event: { slug: e.slug } });
   }
 
-  if (action === "admin-event-status") {
-    const e = await repo.getEventById(str(req.eventId));
-    if (!e) return fail(404, "Evento no encontrado");
+  // ---- Organizador: solo SU evento, con su contraseña de organizador ----
+  if (!action.startsWith("org-")) return fail(400, "Acción desconocida");
+  const e = await repo.getEventBySlug(str(req.slug));
+  if (!e || !e.admin_password_hash || !(await verifyPassword(str(req.orgPassword), e.admin_password_hash))) {
+    return fail(401, "Evento o contraseña de organizador incorrectos");
+  }
+  /** Participante solo si pertenece a este evento. */
+  const own = async (): Promise<ParticipantRow | null> => {
+    const p = await repo.getParticipant(str(req.participantId));
+    return p && p.event_id === e.id ? p : null;
+  };
+
+  if (action === "org-event-status") {
     const ps = await repo.listParticipants(e.id);
     const as = e.status === "drawn" ? await repo.listAssignments(e.id) : [];
     const emailed = new Map(as.map((a) => [a.giver_id, a.emailed_at !== null]));
+    const { id: _id, ...pub } = publicEvent(e, ps.length);
     return ok({
-      event: publicEvent(e, ps.length),
+      event: pub,
       participants: ps.map((p) => ({
         id: p.id,
         name: p.name,
@@ -129,18 +134,15 @@ export async function handle(req: Req, deps: Deps): Promise<Res> {
     });
   }
 
-  if (action === "admin-remove-participant") {
-    const p = await repo.getParticipant(str(req.participantId));
+  if (action === "org-remove-participant") {
+    const p = await own();
     if (!p) return fail(404, "Participante no encontrado");
-    const e = await repo.getEventById(p.event_id);
-    if (e?.status !== "open") return fail(409, "No se puede quitar a nadie después del sorteo");
+    if (e.status !== "open") return fail(409, "No se puede quitar a nadie después del sorteo");
     await repo.deleteParticipant(p.id);
     return ok();
   }
 
-  if (action === "admin-draw") {
-    const e = await repo.getEventById(str(req.eventId));
-    if (!e) return fail(404, "Evento no encontrado");
+  if (action === "org-draw") {
     if (e.status !== "open") return fail(409, "El sorteo ya se realizó");
     const ps = await repo.listParticipants(e.id);
     if (ps.length < 3) return fail(400, "Se necesitan al menos 3 participantes");
@@ -154,11 +156,10 @@ export async function handle(req: Req, deps: Deps): Promise<Res> {
     return ok({ sent, failed: pairs.length - sent });
   }
 
-  if (action === "admin-resend") {
-    const giver = await repo.getParticipant(str(req.participantId));
+  if (action === "org-resend") {
+    const giver = await own();
     if (!giver) return fail(404, "Participante no encontrado");
-    const e = await repo.getEventById(giver.event_id);
-    if (!e || e.status !== "drawn") return fail(409, "El sorteo aún no se ha hecho");
+    if (e.status !== "drawn") return fail(409, "El sorteo aún no se ha hecho");
     const a = (await repo.listAssignments(e.id)).find((x) => x.giver_id === giver.id);
     const receiver = a && (await repo.getParticipant(a.receiver_id));
     if (!receiver) return fail(404, "No se encontró la asignación");

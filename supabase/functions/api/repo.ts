@@ -6,6 +6,8 @@ export type EventRow = {
   suggestions_count: number;
   exchange_date: string | null;
   password_hash: string;
+  /** Contraseña de organizador. null en eventos creados antes de existir. */
+  admin_password_hash: string | null;
   status: "open" | "drawn";
   created_at: string;
 };
@@ -27,7 +29,6 @@ export type AssignmentRow = {
 export interface Repo {
   getEventBySlug(slug: string): Promise<EventRow | null>;
   getEventById(id: string): Promise<EventRow | null>;
-  listEvents(): Promise<EventRow[]>;
   createEvent(row: Omit<EventRow, "id" | "status" | "created_at">): Promise<EventRow>;
   listParticipants(eventId: string): Promise<ParticipantRow[]>;
   getParticipant(id: string): Promise<ParticipantRow | null>;

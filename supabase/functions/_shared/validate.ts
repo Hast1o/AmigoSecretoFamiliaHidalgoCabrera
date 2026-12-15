@@ -31,6 +31,7 @@ export function validateEvent(input: Record<string, unknown>): Result<{
   suggestions_count: number;
   exchange_date: string | null;
   password: string;
+  organizer_password: string;
 }> {
   const name = str(input.name);
   if (name.length < 1 || name.length > 80) return { ok: false, error: "Escribe un nombre para el evento" };
@@ -41,6 +42,16 @@ export function validateEvent(input: Record<string, unknown>): Result<{
   const d = str(input.exchange_date);
   if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: "Fecha no válida" };
   const password = typeof input.password === "string" ? input.password : "";
-  if (password.length < 4) return { ok: false, error: "La contraseña debe tener al menos 4 caracteres" };
-  return { ok: true, value: { name, price_text, suggestions_count: n, exchange_date: d || null, password } };
+  if (password.length < 4) return { ok: false, error: "La contraseña del evento debe tener al menos 4 caracteres" };
+  const organizer_password = typeof input.organizer_password === "string" ? input.organizer_password : "";
+  if (organizer_password.length < 6) {
+    return { ok: false, error: "La contraseña de organizador debe tener al menos 6 caracteres" };
+  }
+  if (organizer_password === password) {
+    return { ok: false, error: "La contraseña de organizador debe ser distinta a la del evento" };
+  }
+  return {
+    ok: true,
+    value: { name, price_text, suggestions_count: n, exchange_date: d || null, password, organizer_password },
+  };
 }

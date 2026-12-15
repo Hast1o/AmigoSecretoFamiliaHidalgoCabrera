@@ -43,10 +43,16 @@ GitHub → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 La página quedará en `https://<usuario>.github.io/AmigoSecretoFamiliaHidalgoCabrera/`.
 
 ## Uso
-1. Abre `…/admin.html`, entra con tu `ADMIN_KEY` y crea el evento.
-2. Copia el enlace y mándalo a la familia junto con la contraseña del evento.
+1. Abre `…/admin.html` → **Crear evento nuevo**. Necesitas la `ADMIN_KEY` y defines dos contraseñas:
+   - **para la familia** (para inscribirse), y
+   - **de organizador** (solo tú: para administrar ese evento). Guárdala: sin ella no puedes volver a abrirlo.
+2. Copia el enlace y mándalo a la familia junto con la contraseña de la familia.
 3. Tú también te inscribes desde el enlace, como uno más.
-4. Cuando estén todos, pulsa **Hacer sorteo**. Si algún correo falla, usa **Reenviar**.
+4. Para volver al panel: `…/admin.html` → **Abrir mi evento** con el enlace y la contraseña de organizador.
+5. Cuando estén todos, pulsa **Hacer sorteo**. Si algún correo falla, usa **Reenviar**.
+
+Cada organizador solo ve **su** evento: no hay lista de eventos. Si le pasas la app a un amigo,
+dale la `ADMIN_KEY` para que cree el suyo; no podrá abrir el tuyo sin tu contraseña de organizador.
 
 Prueba primero con 3–4 correos tuyos antes de usarlo con la familia.
 

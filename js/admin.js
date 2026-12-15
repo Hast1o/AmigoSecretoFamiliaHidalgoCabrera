@@ -1,7 +1,7 @@
 import { callApi, el, formatDate, setBusy } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
-const views = ["view-login", "view-events", "view-detail"];
+const views = ["view-start", "view-detail"];
 const show = (id) => views.forEach((v) => $(v).classList.toggle("hidden", v !== id));
 const msg = (id, text, kind = "error") => {
   const m = $(id);
@@ -9,71 +9,79 @@ const msg = (id, text, kind = "error") => {
   m.className = `msg ${kind}${text ? "" : " hidden"}`;
 };
 
-let adminKey = sessionStorage.getItem("adminKey") || "";
-let currentId = null;
-const admin = (action, payload = {}) => callApi(action, { adminKey, ...payload });
+// Sesión del organizador: solo el evento abierto y su contraseña (se borra al cerrar la pestaña).
+let session = JSON.parse(sessionStorage.getItem("org") || "null"); // { slug, orgPassword }
+const org = (action, payload = {}) => callApi(action, { ...session, ...payload });
 
 function logout() {
-  sessionStorage.removeItem("adminKey");
-  adminKey = "";
-  show("view-login");
+  sessionStorage.removeItem("org");
+  session = null;
+  $("open-pass").value = "";
+  show("view-start");
 }
 
 async function guard(fn) {
   try {
     return await fn();
   } catch (err) {
-    if (/administrador incorrecta/i.test(err.message)) logout();
+    if (/contraseña de organizador/i.test(err.message)) logout();
     throw err;
   }
 }
 
-// ---------- Login ----------
-$("view-login").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  msg("login-msg", "");
-  adminKey = $("admin-key").value;
+/** Acepta el enlace completo (…?e=codigo) o solo el código. */
+function parseSlug(input) {
+  const v = input.trim();
   try {
-    await callApi("admin-login", { adminKey });
-    sessionStorage.setItem("adminKey", adminKey);
-    await loadEvents();
+    const e = new URL(v).searchParams.get("e");
+    if (e) return e;
+  } catch { /* no es URL */ }
+  return v.replace(/^.*[?&]e=/, "").split(/[&#\s]/)[0];
+}
+
+// ---------- Abrir mi evento ----------
+$("open-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = ev.submitter;
+  msg("open-msg", "");
+  setBusy(btn, true, "Abriendo…");
+  try {
+    const attempt = { slug: parseSlug($("open-slug").value), orgPassword: $("open-pass").value };
+    const data = await callApi("org-event-status", attempt);
+    session = attempt;
+    sessionStorage.setItem("org", JSON.stringify(session));
+    render(data);
   } catch (err) {
-    msg("login-msg", err.message);
+    msg("open-msg", err.message);
+  } finally {
+    setBusy(btn, false, "Abrir");
   }
 });
 $("logout").addEventListener("click", logout);
 
-// ---------- Eventos ----------
-async function loadEvents() {
-  const { events } = await guard(() => admin("admin-list-events"));
-  $("events-empty").classList.toggle("hidden", events.length > 0);
-  $("events-list").replaceChildren(...events.map((e) =>
-    el("li", { class: "event-item", onclick: () => openEvent(e.id) },
-      el("div", {},
-        el("h3", {}, e.name),
-        el("div", { class: "sub" }, `${e.participant_count} inscritos · ${e.price_text}`)),
-      el("span", { class: `badge${e.status === "drawn" ? " drawn" : ""}` },
-        e.status === "drawn" ? "Sorteado" : "Abierto"))
-  ));
-  show("view-events");
-}
-
+// ---------- Crear evento ----------
 $("create-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const btn = ev.submitter;
   msg("create-msg", "");
   setBusy(btn, true, "Creando…");
   try {
-    const { event } = await guard(() => admin("admin-create-event", {
+    const orgPassword = $("ev-org").value;
+    const { event } = await callApi("create-event", {
+      adminKey: $("ev-key").value,
       name: $("ev-name").value,
       price_text: $("ev-price").value,
       suggestions_count: Number($("ev-count").value),
       exchange_date: $("ev-date").value || null,
       password: $("ev-pass").value,
-    }));
+      organizer_password: orgPassword,
+    });
     ev.target.reset();
     $("ev-count").value = 3;
-    await openEvent(event.id);
+    $("create-box").open = false;
+    session = { slug: event.slug, orgPassword };
+    sessionStorage.setItem("org", JSON.stringify(session));
+    await refresh();
   } catch (err) {
     msg("create-msg", err.message);
   } finally {
@@ -81,17 +89,19 @@ $("create-form").addEventListener("submit", async (ev) => {
   }
 });
 
-// ---------- Detalle ----------
+// ---------- Detalle del evento ----------
 const shareLink = (slug) => new URL(`index.html?e=${encodeURIComponent(slug)}`, location.href).href;
 
 function fact(k, v) {
   return el("div", { class: "fact" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v));
 }
 
-async function openEvent(id) {
-  currentId = id;
+async function refresh() {
+  render(await guard(() => org("org-event-status")));
+}
+
+function render({ event, participants }) {
   msg("draw-msg", "");
-  const { event, participants } = await guard(() => admin("admin-event-status", { eventId: id }));
   const drawn = event.status === "drawn";
   $("d-name").textContent = event.name;
   $("d-status").textContent = drawn ? "Sorteado" : "Inscripciones abiertas";
@@ -128,7 +138,8 @@ async function openEvent(id) {
   if (!drawn && participants.length < 3) msg("draw-msg", "Se necesitan al menos 3 participantes.", "error");
   if (drawn) {
     const ok = participants.filter((p) => p.emailed).length;
-    msg("draw-msg", `Sorteo realizado. Correos enviados: ${ok} de ${participants.length}.`, ok === participants.length ? "ok" : "error");
+    msg("draw-msg", `Sorteo realizado. Correos enviados: ${ok} de ${participants.length}.`,
+      ok === participants.length ? "ok" : "error");
   }
   show("view-detail");
 }
@@ -136,22 +147,22 @@ async function openEvent(id) {
 async function removeParticipant(p) {
   if (!confirm(`¿Quitar a ${p.name} del sorteo?`)) return;
   try {
-    await guard(() => admin("admin-remove-participant", { participantId: p.id }));
+    await guard(() => org("org-remove-participant", { participantId: p.id }));
   } catch (err) {
     alert(err.message);
   }
-  await openEvent(currentId);
+  await refresh().catch(() => {});
 }
 
 async function resend(p, button) {
   setBusy(button, true, "Enviando…");
   try {
-    const { sent } = await guard(() => admin("admin-resend", { participantId: p.id }));
+    const { sent } = await guard(() => org("org-resend", { participantId: p.id }));
     if (!sent) alert(`No se pudo enviar el correo a ${p.email}. Revisa la dirección o la configuración de Gmail.`);
   } catch (err) {
     alert(err.message);
   }
-  await openEvent(currentId);
+  await refresh().catch(() => {});
 }
 
 $("draw-btn").addEventListener("click", async () => {
@@ -160,12 +171,12 @@ $("draw-btn").addEventListener("click", async () => {
   setBusy(btn, true, "Sorteando y enviando correos…");
   let error = null;
   try {
-    await guard(() => admin("admin-draw", { eventId: currentId }));
+    await guard(() => org("org-draw"));
   } catch (err) {
     error = err.message;
   }
   setBusy(btn, false, "Hacer sorteo 🎲");
-  await openEvent(currentId).catch(() => {});
+  await refresh().catch(() => {});
   if (error) msg("draw-msg", error);
 });
 
@@ -174,9 +185,10 @@ $("copy").addEventListener("click", async () => {
   $("copy").textContent = "¡Copiado!";
   setTimeout(() => ($("copy").textContent = "Copiar"), 1500);
 });
-$("refresh").addEventListener("click", () => openEvent(currentId));
-$("back").addEventListener("click", () => loadEvents());
+$("refresh").addEventListener("click", () => refresh().catch((err) => msg("draw-msg", err.message)));
 
 // ---------- Inicio ----------
-if (adminKey) loadEvents().catch(() => show("view-login"));
-else show("view-login");
+const preset = new URLSearchParams(location.search).get("e");
+if (preset) $("open-slug").value = preset;
+if (session) refresh().catch(() => logout());
+else show("view-start");

@@ -15,9 +15,6 @@ export function supabaseRepo(url: string, serviceKey: string): Repo {
     async getEventById(id) {
       return check(await db.from("events").select("*").eq("id", id).maybeSingle()) as EventRow | null;
     },
-    async listEvents() {
-      return check(await db.from("events").select("*").order("created_at", { ascending: false })) as EventRow[];
-    },
     async createEvent(row) {
       return check(await db.from("events").insert(row).select("*").single()) as EventRow;
     },
