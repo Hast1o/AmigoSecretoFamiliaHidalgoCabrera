@@ -18,8 +18,21 @@
       <div class="ornament">✦ ✦ ✦</div>
     </header>
 
-    <!-- Inicio: abrir mi evento / crear evento -->
+    <!-- Paso 1: entrar al panel con la clave de administrador -->
+    <form id="view-login" class="card ribbon hidden" style="max-width:480px;margin:0 auto">
+      <h2>Entrar</h2>
+      <label for="admin-key">Clave de administrador</label>
+      <input id="admin-key" type="password" autocomplete="current-password" required>
+      <button class="block" type="submit">Entrar</button>
+      <div id="login-msg" class="msg error hidden" role="alert"></div>
+    </form>
+
+    <!-- Paso 2: abrir mi evento / crear evento -->
     <section id="view-start" class="hidden">
+      <div class="toolbar">
+        <span></span>
+        <button class="link" id="logout-all" type="button">Salir del panel</button>
+      </div>
       <form id="open-form" class="card ribbon">
         <h2>Abrir mi evento</h2>
         <p class="muted">Cada organizador solo puede abrir su propio evento, con la contraseña que le puso.</p>
@@ -34,8 +47,6 @@
       <details class="card" id="create-box">
         <summary><h2 style="display:inline">Crear evento nuevo</h2></summary>
         <form id="create-form">
-          <label for="ev-key">Clave para crear eventos</label>
-          <input id="ev-key" type="password" autocomplete="off" required>
           <label for="ev-name">Nombre</label>
           <input id="ev-name" placeholder="Navidad 2026 — Familia Hidalgo Cabrera" maxlength="80" required>
           <div class="row">
@@ -62,7 +73,7 @@
     <!-- Detalle de evento -->
     <section id="view-detail" class="hidden">
       <div class="toolbar">
-        <button class="link" id="logout" type="button">← Salir</button>
+        <button class="link" id="logout" type="button">← Cerrar evento</button>
         <span class="badge" id="d-status"></span>
       </div>
       <div class="card">

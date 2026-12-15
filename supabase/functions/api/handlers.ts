@@ -88,11 +88,16 @@ export async function handle(req: Req, deps: Deps): Promise<Res> {
     return ok({ updated });
   }
 
-  // ---- Crear evento (requiere la clave general ADMIN_KEY) ----
+  // ---- Panel: todo exige la clave general ADMIN_KEY ----
+  if (action !== "create-event" && action !== "admin-login" && !action.startsWith("org-")) {
+    return fail(400, "Acción desconocida");
+  }
+  if (!deps.adminKey || !safeEqual(str(req.adminKey), deps.adminKey)) {
+    return fail(401, "Clave de administrador incorrecta");
+  }
+  if (action === "admin-login") return ok();
+
   if (action === "create-event") {
-    if (!deps.adminKey || !safeEqual(str(req.adminKey), deps.adminKey)) {
-      return fail(401, "Clave para crear eventos incorrecta");
-    }
     const v = validateEvent(req);
     if (!v.ok) return fail(400, v.error);
     const { password, ...rest } = v.value;
@@ -100,8 +105,7 @@ export async function handle(req: Req, deps: Deps): Promise<Res> {
     return ok({ event: { slug: e.slug } });
   }
 
-  // ---- Organizador: solo SU evento, con la contraseña de ese evento ----
-  if (!action.startsWith("org-")) return fail(400, "Acción desconocida");
+  // ---- Organizador: además de ADMIN_KEY, solo SU evento con la contraseña de ese evento ----
   const e = await repo.getEventBySlug(str(req.slug));
   if (!e || !(await verifyPassword(str(req.password), e.password_hash))) {
     return fail(401, "Evento o contraseña incorrectos");

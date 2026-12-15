@@ -77,7 +77,7 @@ async function eventWith(names: string[], failFor: string[] = []) {
     assertEquals(j.status, 200, JSON.stringify(j.body));
   }
   const org = (action: string, body: Record<string, unknown> = {}) =>
-    t.call({ action, slug, password: "pino", ...body });
+    t.call({ action, adminKey: "secreto-admin", slug, password: "pino", ...body });
   return { ...t, id, slug, org };
 }
 
@@ -152,7 +152,7 @@ Deno.test("join tras el sorteo → 409; contraseña mala → 401; organizador ma
   assertEquals(bad.status, 401);
   const unknown = await t.call({ action: "event-info", slug: "no-existe", password: "pino" });
   assertEquals(unknown.body, bad.body);
-  assertEquals((await t.call({ action: "org-event-status", slug: t.slug, password: "otra" })).status, 401);
+  assertEquals((await t.call({ action: "org-event-status", adminKey: "secreto-admin", slug: t.slug, password: "otra" })).status, 401);
   await t.org("org-draw");
   const j = await t.call({ action: "join", slug: t.slug, password: "pino", name: "Pepe", email: "p@x.com", ideas: ["a", "b", "c"] });
   assertEquals(j.status, 409);
@@ -188,8 +188,10 @@ Deno.test("organizador: solo su evento con su contraseña; la de otro evento no 
     suggestions_count: 3, password: "otra-clave",
   });
   const friendSlug = (r.body.event as { slug: string }).slug;
-  assertEquals((await t.call({ action: "org-event-status", slug: t.slug, password: "otra-clave" })).status, 401);
-  assertEquals((await t.call({ action: "org-event-status", slug: friendSlug, password: "otra-clave" })).status, 200);
+  const asFriend = (slug: string, password: string) =>
+    t.call({ action: "org-event-status", adminKey: "secreto-admin", slug, password });
+  assertEquals((await asFriend(t.slug, "otra-clave")).status, 401);
+  assertEquals((await asFriend(friendSlug, "otra-clave")).status, 200);
 });
 
 Deno.test("organizador no puede tocar participantes de otro evento", async () => {
@@ -211,4 +213,17 @@ Deno.test("no existe lista de eventos; crear exige ADMIN_KEY y contraseña", asy
   const base = { action: "create-event", name: "X", price_text: "$1", suggestions_count: 3, password: "pino" };
   assertEquals((await t.call({ ...base, adminKey: "mala" })).status, 401);
   assertEquals((await t.call({ ...base, adminKey: "secreto-admin", password: "" })).status, 400);
+});
+
+Deno.test("panel: un familiar con enlace y contraseña del evento pero sin ADMIN_KEY no entra", async () => {
+  const t = await eventWith(["Ana", "Luis", "Sofi"]);
+  for (const action of ["org-event-status", "org-draw", "org-remove-participant", "org-resend"]) {
+    const r = await t.call({ action, slug: t.slug, password: "pino" });
+    assertEquals(r.status, 401, action);
+    const r2 = await t.call({ action, adminKey: "mala", slug: t.slug, password: "pino" });
+    assertEquals(r2.status, 401, action);
+  }
+  assertEquals((await t.repo.listAssignments(t.id)).length, 0);
+  assertEquals((await t.call({ action: "admin-login", adminKey: "secreto-admin" })).status, 200);
+  assertEquals((await t.call({ action: "admin-login", adminKey: "mala" })).status, 401);
 });

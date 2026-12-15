@@ -1,7 +1,7 @@
 import { callApi, el, formatDate, setBusy } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
-const views = ["view-start", "view-detail"];
+const views = ["view-login", "view-start", "view-detail"];
 const show = (id) => views.forEach((v) => $(v).classList.toggle("hidden", v !== id));
 const msg = (id, text, kind = "error") => {
   const m = $(id);
@@ -9,25 +9,56 @@ const msg = (id, text, kind = "error") => {
   m.className = `msg ${kind}${text ? "" : " hidden"}`;
 };
 
-// Sesión del organizador: solo el evento abierto y su contraseña (se borra al cerrar la pestaña).
-let session = JSON.parse(sessionStorage.getItem("org") || "null"); // { slug, password }
-const org = (action, payload = {}) => callApi(action, { ...session, ...payload });
+// Todo se guarda solo mientras la pestaña esté abierta.
+let adminKey = sessionStorage.getItem("adminKey") || "";
+let session = JSON.parse(sessionStorage.getItem("org") || "null"); // evento abierto: { slug, password }
+const org = (action, payload = {}) => callApi(action, { adminKey, ...session, ...payload });
 
+/** Cierra el evento abierto y vuelve a "Abrir mi evento". */
 function logout() {
   sessionStorage.removeItem("org");
   session = null;
   $("open-pass").value = "";
-  show("view-start");
+  show(adminKey ? "view-start" : "view-login");
+}
+
+/** Sale del panel por completo. */
+function logoutAll() {
+  sessionStorage.removeItem("adminKey");
+  adminKey = "";
+  logout();
 }
 
 async function guard(fn) {
   try {
     return await fn();
   } catch (err) {
-    if (/contraseña incorrect/i.test(err.message)) logout();
+    if (/clave de administrador/i.test(err.message)) logoutAll();
+    else if (/contraseña incorrect/i.test(err.message)) logout();
     throw err;
   }
 }
+
+// ---------- Entrar al panel ----------
+$("view-login").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = ev.submitter;
+  msg("login-msg", "");
+  setBusy(btn, true, "Entrando…");
+  try {
+    const key = $("admin-key").value;
+    await callApi("admin-login", { adminKey: key });
+    adminKey = key;
+    sessionStorage.setItem("adminKey", adminKey);
+    $("admin-key").value = "";
+    show("view-start");
+  } catch (err) {
+    msg("login-msg", err.message);
+  } finally {
+    setBusy(btn, false, "Entrar");
+  }
+});
+$("logout-all").addEventListener("click", logoutAll);
 
 /** Acepta el enlace completo (…?e=codigo) o solo el código. */
 function parseSlug(input) {
@@ -47,7 +78,7 @@ $("open-form").addEventListener("submit", async (ev) => {
   setBusy(btn, true, "Abriendo…");
   try {
     const attempt = { slug: parseSlug($("open-slug").value), password: $("open-pass").value };
-    const data = await callApi("org-event-status", attempt);
+    const data = await guard(() => callApi("org-event-status", { adminKey, ...attempt }));
     session = attempt;
     sessionStorage.setItem("org", JSON.stringify(session));
     render(data);
@@ -67,14 +98,14 @@ $("create-form").addEventListener("submit", async (ev) => {
   setBusy(btn, true, "Creando…");
   try {
     const password = $("ev-pass").value;
-    const { event } = await callApi("create-event", {
-      adminKey: $("ev-key").value,
+    const { event } = await guard(() => callApi("create-event", {
+      adminKey,
       name: $("ev-name").value,
       price_text: $("ev-price").value,
       suggestions_count: Number($("ev-count").value),
       exchange_date: $("ev-date").value || null,
       password,
-    });
+    }));
     ev.target.reset();
     $("ev-count").value = 3;
     $("create-box").open = false;
@@ -189,5 +220,6 @@ $("refresh").addEventListener("click", () => refresh().catch((err) => msg("draw-
 // ---------- Inicio ----------
 const preset = new URLSearchParams(location.search).get("e");
 if (preset) $("open-slug").value = preset;
-if (session) refresh().catch(() => logout());
+if (!adminKey) show("view-login");
+else if (session) refresh().catch(() => logout());
 else show("view-start");
