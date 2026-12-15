@@ -50,11 +50,8 @@ Deno.test("validateJoin", () => {
 });
 
 Deno.test("validateEvent", () => {
-  const ok = { name: "Navidad", price_text: "$20.000", suggestions_count: 3, exchange_date: "2026-12-24", password: "1234", organizer_password: "jefe-123" };
+  const ok = { name: "Navidad", price_text: "$20.000", suggestions_count: 3, exchange_date: "2026-12-24", password: "1234" };
   assert(validateEvent(ok).ok);
-  assert(!validateEvent({ ...ok, organizer_password: "12345" }).ok);
-  assert(!validateEvent({ ...ok, organizer_password: "1234" }).ok, "corta");
-  assert(!validateEvent({ ...ok, password: "jefe-123" }).ok, "igual a la del evento");
   assert(!validateEvent({ ...ok, password: "12" }).ok);
   assert(!validateEvent({ ...ok, suggestions_count: 0 }).ok);
   assert(!validateEvent({ ...ok, suggestions_count: 2.5 }).ok);

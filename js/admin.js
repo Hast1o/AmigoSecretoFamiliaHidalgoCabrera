@@ -10,7 +10,7 @@ const msg = (id, text, kind = "error") => {
 };
 
 // Sesión del organizador: solo el evento abierto y su contraseña (se borra al cerrar la pestaña).
-let session = JSON.parse(sessionStorage.getItem("org") || "null"); // { slug, orgPassword }
+let session = JSON.parse(sessionStorage.getItem("org") || "null"); // { slug, password }
 const org = (action, payload = {}) => callApi(action, { ...session, ...payload });
 
 function logout() {
@@ -24,7 +24,7 @@ async function guard(fn) {
   try {
     return await fn();
   } catch (err) {
-    if (/contraseña de organizador/i.test(err.message)) logout();
+    if (/contraseña incorrect/i.test(err.message)) logout();
     throw err;
   }
 }
@@ -46,7 +46,7 @@ $("open-form").addEventListener("submit", async (ev) => {
   msg("open-msg", "");
   setBusy(btn, true, "Abriendo…");
   try {
-    const attempt = { slug: parseSlug($("open-slug").value), orgPassword: $("open-pass").value };
+    const attempt = { slug: parseSlug($("open-slug").value), password: $("open-pass").value };
     const data = await callApi("org-event-status", attempt);
     session = attempt;
     sessionStorage.setItem("org", JSON.stringify(session));
@@ -66,20 +66,19 @@ $("create-form").addEventListener("submit", async (ev) => {
   msg("create-msg", "");
   setBusy(btn, true, "Creando…");
   try {
-    const orgPassword = $("ev-org").value;
+    const password = $("ev-pass").value;
     const { event } = await callApi("create-event", {
       adminKey: $("ev-key").value,
       name: $("ev-name").value,
       price_text: $("ev-price").value,
       suggestions_count: Number($("ev-count").value),
       exchange_date: $("ev-date").value || null,
-      password: $("ev-pass").value,
-      organizer_password: orgPassword,
+      password,
     });
     ev.target.reset();
     $("ev-count").value = 3;
     $("create-box").open = false;
-    session = { slug: event.slug, orgPassword };
+    session = { slug: event.slug, password };
     sessionStorage.setItem("org", JSON.stringify(session));
     await refresh();
   } catch (err) {

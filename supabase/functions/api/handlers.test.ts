@@ -58,7 +58,7 @@ function setup(failFor: string[] = []) {
 async function createEvent(t: ReturnType<typeof setup>, name = "Navidad Hidalgo") {
   const r = await t.call({
     action: "create-event", adminKey: "secreto-admin", name, price_text: "$20.000", suggestions_count: 3,
-    exchange_date: "2026-12-24", password: "pino", organizer_password: "jefe-123",
+    exchange_date: "2026-12-24", password: "pino"
   });
   assertEquals(r.status, 200, JSON.stringify(r.body));
   const { slug } = r.body.event as { slug: string };
@@ -77,7 +77,7 @@ async function eventWith(names: string[], failFor: string[] = []) {
     assertEquals(j.status, 200, JSON.stringify(j.body));
   }
   const org = (action: string, body: Record<string, unknown> = {}) =>
-    t.call({ action, slug, orgPassword: "jefe-123", ...body });
+    t.call({ action, slug, password: "pino", ...body });
   return { ...t, id, slug, org };
 }
 
@@ -152,7 +152,7 @@ Deno.test("join tras el sorteo → 409; contraseña mala → 401; organizador ma
   assertEquals(bad.status, 401);
   const unknown = await t.call({ action: "event-info", slug: "no-existe", password: "pino" });
   assertEquals(unknown.body, bad.body);
-  assertEquals((await t.call({ action: "org-event-status", slug: t.slug, orgPassword: "otra" })).status, 401);
+  assertEquals((await t.call({ action: "org-event-status", slug: t.slug, password: "otra" })).status, 401);
   await t.org("org-draw");
   const j = await t.call({ action: "join", slug: t.slug, password: "pino", name: "Pepe", email: "p@x.com", ideas: ["a", "b", "c"] });
   assertEquals(j.status, 409);
@@ -176,14 +176,20 @@ Deno.test("quitar participante solo antes del sorteo", async () => {
   assertEquals((await t.org("org-remove-participant", { participantId: ps[0].id })).status, 409);
 });
 
-Deno.test("organizador: solo con SU contraseña; la de la familia no sirve", async () => {
+Deno.test("organizador: solo su evento con su contraseña; la de otro evento no sirve", async () => {
   const t = await eventWith(["Ana", "Luis", "Sofi"]);
-  const asFamily = await t.call({ action: "org-event-status", slug: t.slug, orgPassword: "pino" });
-  assertEquals(asFamily.status, 401);
-  const ok = await t.org("org-event-status");
-  assertEquals(ok.status, 200);
-  assertEquals((ok.body.participants as unknown[]).length, 3);
-  assert(!JSON.stringify(ok.body).includes("hash"));
+  const mine = await t.org("org-event-status");
+  assertEquals(mine.status, 200);
+  assertEquals((mine.body.participants as unknown[]).length, 3);
+  assert(!JSON.stringify(mine.body).includes("hash"));
+  // Un amigo crea su propio evento con otra contraseña: no puede abrir el mío con la suya.
+  const r = await t.call({
+    action: "create-event", adminKey: "secreto-admin", name: "Familia del amigo", price_text: "$1",
+    suggestions_count: 3, password: "otra-clave",
+  });
+  const friendSlug = (r.body.event as { slug: string }).slug;
+  assertEquals((await t.call({ action: "org-event-status", slug: t.slug, password: "otra-clave" })).status, 401);
+  assertEquals((await t.call({ action: "org-event-status", slug: friendSlug, password: "otra-clave" })).status, 200);
 });
 
 Deno.test("organizador no puede tocar participantes de otro evento", async () => {
@@ -199,19 +205,10 @@ Deno.test("organizador no puede tocar participantes de otro evento", async () =>
   assertEquals((await t.org("org-resend", { participantId: stranger.id })).status, 404);
 });
 
-Deno.test("no existe lista de eventos; crear exige ADMIN_KEY y contraseña de organizador", async () => {
+Deno.test("no existe lista de eventos; crear exige ADMIN_KEY y contraseña", async () => {
   const t = setup();
   assertEquals((await t.call({ action: "admin-list-events", adminKey: "secreto-admin" })).status, 400);
-  const base = {
-    action: "create-event", name: "X", price_text: "$1", suggestions_count: 3, password: "pino",
-    organizer_password: "jefe-123",
-  };
+  const base = { action: "create-event", name: "X", price_text: "$1", suggestions_count: 3, password: "pino" };
   assertEquals((await t.call({ ...base, adminKey: "mala" })).status, 401);
-  assertEquals((await t.call({ ...base, adminKey: "secreto-admin", organizer_password: "" })).status, 400);
-});
-
-Deno.test("evento antiguo sin contraseña de organizador no se puede administrar", async () => {
-  const t = await eventWith(["Ana"]);
-  t.repo.events[0].admin_password_hash = null;
-  assertEquals((await t.org("org-event-status")).status, 401);
+  assertEquals((await t.call({ ...base, adminKey: "secreto-admin", password: "" })).status, 400);
 });

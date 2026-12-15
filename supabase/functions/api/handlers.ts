@@ -95,21 +95,16 @@ export async function handle(req: Req, deps: Deps): Promise<Res> {
     }
     const v = validateEvent(req);
     if (!v.ok) return fail(400, v.error);
-    const { password, organizer_password, ...rest } = v.value;
-    const e = await repo.createEvent({
-      ...rest,
-      slug: slugify(rest.name),
-      password_hash: await hashPassword(password),
-      admin_password_hash: await hashPassword(organizer_password),
-    });
+    const { password, ...rest } = v.value;
+    const e = await repo.createEvent({ ...rest, slug: slugify(rest.name), password_hash: await hashPassword(password) });
     return ok({ event: { slug: e.slug } });
   }
 
-  // ---- Organizador: solo SU evento, con su contraseña de organizador ----
+  // ---- Organizador: solo SU evento, con la contraseña de ese evento ----
   if (!action.startsWith("org-")) return fail(400, "Acción desconocida");
   const e = await repo.getEventBySlug(str(req.slug));
-  if (!e || !e.admin_password_hash || !(await verifyPassword(str(req.orgPassword), e.admin_password_hash))) {
-    return fail(401, "Evento o contraseña de organizador incorrectos");
+  if (!e || !(await verifyPassword(str(req.password), e.password_hash))) {
+    return fail(401, "Evento o contraseña incorrectos");
   }
   /** Participante solo si pertenece a este evento. */
   const own = async (): Promise<ParticipantRow | null> => {

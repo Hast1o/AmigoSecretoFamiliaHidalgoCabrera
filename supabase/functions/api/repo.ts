@@ -6,8 +6,6 @@ export type EventRow = {
   suggestions_count: number;
   exchange_date: string | null;
   password_hash: string;
-  /** Contraseña de organizador. null en eventos creados antes de existir. */
-  admin_password_hash: string | null;
   status: "open" | "drawn";
   created_at: string;
 };

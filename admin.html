@@ -22,10 +22,10 @@
     <section id="view-start" class="hidden">
       <form id="open-form" class="card ribbon">
         <h2>Abrir mi evento</h2>
-        <p class="muted">Solo puedes administrar el evento del que tienes la contraseña de organizador.</p>
+        <p class="muted">Cada organizador solo puede abrir su propio evento, con la contraseña que le puso.</p>
         <label for="open-slug">Enlace o código del evento</label>
         <input id="open-slug" placeholder="https://…/index.html?e=navidad-2026-ab3k" autocomplete="off" required>
-        <label for="open-pass">Contraseña de organizador</label>
+        <label for="open-pass">Contraseña del evento</label>
         <input id="open-pass" type="password" autocomplete="current-password" required>
         <button class="block" type="submit">Abrir</button>
         <div id="open-msg" class="msg error hidden" role="alert"></div>
@@ -50,17 +50,9 @@
           </div>
           <label for="ev-date">Fecha del intercambio <span class="hint">(opcional)</span></label>
           <input id="ev-date" type="date">
-          <div class="row">
-            <div>
-              <label for="ev-pass">Contraseña para la familia <span class="hint">(para inscribirse)</span></label>
-              <input id="ev-pass" minlength="4" autocomplete="off" required>
-            </div>
-            <div>
-              <label for="ev-org">Contraseña de organizador <span class="hint">(solo tú)</span></label>
-              <input id="ev-org" type="password" minlength="6" autocomplete="new-password" required>
-            </div>
-          </div>
-          <p class="muted" style="font-size:14px;margin:8px 0 0">Guarda la contraseña de organizador: sin ella no podrás volver a abrir el evento.</p>
+          <label for="ev-pass">Contraseña del evento <span class="hint">(para que tu familia se inscriba y para que tú lo administres)</span></label>
+          <input id="ev-pass" minlength="4" autocomplete="off" required>
+          <p class="muted" style="font-size:14px;margin:8px 0 0">Guarda el enlace y la contraseña: con ellos vuelves a abrir tu evento.</p>
           <button class="block" type="submit">Crear evento</button>
           <div id="create-msg" class="msg error hidden" role="alert"></div>
         </form>
@@ -76,7 +68,7 @@
       <div class="card">
         <h2 id="d-name"></h2>
         <div class="facts" id="d-facts"></div>
-        <label for="d-link">Enlace para la familia <span class="hint">(compártelo junto con la contraseña de la familia)</span></label>
+        <label for="d-link">Enlace para la familia <span class="hint">(compártelo junto con la contraseña)</span></label>
         <div class="share">
           <input id="d-link" readonly>
           <button class="secondary small" id="copy" type="button">Copiar</button>
